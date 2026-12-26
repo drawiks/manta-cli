@@ -132,6 +132,7 @@ var HeroMap = map[string]int{
 	"npc_dota_hero_primal_beast":        137,
 	"npc_dota_hero_muerta":              138,
 	"npc_dota_hero_kez":                 145,
+	"npc_dota_hero_bex":                 150,
 	"npc_dota_hero_largo":               155,
 }
 
@@ -146,19 +147,22 @@ var heroIDByKey = func() map[string]int {
 }()
 
 var BuffCategories = map[string]string{
-	"dazzle_shallow_grave":                   "save",
-	"oracle_false_promise_timer":             "save",
-	"omniknight_guardian_angel":              "save",
-	"obsidian_destroyer_astral_imprisonment": "save",
-	"ringmaster_strongman_tonic":             "save",
-	"tusk_snowball":                          "save",
-	"ringmaster_the_box_buff":                "save",
-	"wind_waker":                             "save",
-	"undying_tombstone_bunker_friendly":      "save",
-	"item_force_staff":                       "save",
-	"item_hurricane_pike":                    "save",
-	"shadow_demon_disruption":                "save",
-	"item_sphere_target":                     "save",
+	"dazzle_shallow_grave":                          "save",
+	"oracle_false_promise_timer":                    "save",
+	"omninight_guardian_angel":                      "save",
+	"omninight_guardian_angel_aura":                 "save",
+	"omninight_guardian_angel_self_buff":            "save",
+	"obsidian_destroyer_astral_imprisonment_prison": "save",
+	"ringmaster_strongman_tonic_buff":               "save",
+	"tusk_snowball_movement_friendly":               "save",
+	"ringmaster_the_box_buff":                       "save",
+	"wind_waker":                                    "save",
+	"undying_tombstone_bunker_friendly":             "save",
+	"item_forcestaff_active":                        "save",
+	"item_hurricane_pike_active":                    "save",
+	"item_hurricane_pike_active_alternate":          "save",
+	"shadow_demon_disruption":                       "save",
+	"item_sphere_target":                            "save",
 
 	"abaddon_aphotic_shield":   "shield",
 	"item_pavise_shield":       "shield",
@@ -176,10 +180,10 @@ var BuffCategories = map[string]string{
 	"ogre_magi_bloodlust":                      "buff_stats",
 	"treant_living_armor":                      "buff_stats",
 	"marci_bodyguarded":                        "buff_stats",
-	"io_overcharge":                            "buff_stats",
+	"wisp_overcharge":                          "buff_stats",
 	"dark_seer_ion_shell":                      "buff_stats",
 	"chen_divine_favor_armor_buff":             "buff_stats",
-	"empower":                                  "buff_stats",
+	"magnataur_empower":                        "buff_stats",
 	"item_medallion_of_courage_armor_addition": "buff_stats",
 	"alchemist_berserk_potion":                 "buff_stats",
 	"sven_warcry":                              "buff_stats",
@@ -191,6 +195,8 @@ var BuffCategories = map[string]string{
 	"dark_seer_surge":                    "buff_haste",
 	"marci_companion_run_ally_movespeed": "buff_haste",
 	"grimstroke_spirit_walk_buff":        "buff_haste",
+	"largo_song_speed_burst":             "buff_haste",
+	"item_caduceus_haste":                "buff_haste",
 }
 
 // PurgeModifiers always dispel allies and are counted per application.
@@ -219,6 +225,13 @@ var TalentPurgeAbilities = map[string]string{
 	"keeper_of_the_light_chakra_magic": "special_bonus_unique_keeper_of_the_light_14",
 }
 
+// AllyPurgeAbilities are ally-targeted casts that always dispel. Largo's
+// Catchy Lick leaves its trace modifier on the caster, not the target, so
+// the purge is counted from the ability cast instead of a modifier add.
+var AllyPurgeAbilities = map[string]bool{
+	"largo_catchy_lick": true,
+}
+
 // TalentGlobalAbilities are global casts counted once per cast, gated on the
 // caster's talent.
 var TalentGlobalAbilities = map[string]string{
@@ -235,6 +248,9 @@ var ItemWardCosts = map[string]int{
 	"item_smoke_of_deceit": 50,
 	"item_dust":            80,
 }
+
+// SentryWardCost is the per-ward gold price used for team-data sentry counts.
+const SentryWardCost = 50
 
 type ModKind uint8
 
@@ -399,6 +415,10 @@ func classifyFear(inf string) bool {
 
 func classifyRoot(inf string) bool {
 	l := strings.ToLower(inf)
+	// Pangolier's Fortune Favors the Bold is a self-buff, not a root.
+	if strings.Contains(l, "pangolier_fortune_favors") {
+		return false
+	}
 	return strings.Contains(l, "root") ||
 		strings.Contains(l, "frostbite") ||
 		strings.Contains(l, "searing_chains") ||
@@ -417,7 +437,8 @@ func classifyLeash(inf string) bool {
 		return true
 	}
 	return strings.Contains(l, "pounce_leash") ||
-		strings.Contains(l, "soul_chain")
+		strings.Contains(l, "soul_chain") ||
+		strings.Contains(l, "eldritch_grasp_latch")
 }
 
 func classifyTrap(inf string) bool {
@@ -447,12 +468,16 @@ var silenceSubstrings = []string{
 	"orchid",
 	"ink_creature_debuff",
 	"flux_alone",
-	"inner_fire_disarm",
 	"silencer_last_word",
 }
 
 func classifySilence(inf string) bool {
 	l := strings.ToLower(inf)
+	// Bex's Madness debuff silences and mutes at 100 stacks; the stacking
+	// tracker with the same prefix does not, so match the full name only.
+	if l == "modifier_bex_madness_debuff" {
+		return true
+	}
 	if strings.Contains(l, "oppresive") {
 		return false
 	}
@@ -483,7 +508,6 @@ func classifyDisarm(inf string) bool {
 	l := strings.ToLower(inf)
 	if strings.Contains(l, "lucky_shot") ||
 		strings.Contains(l, "last_word") ||
-		strings.Contains(l, "inner_fire") ||
 		strings.Contains(l, "scatterblast") {
 		return false
 	}

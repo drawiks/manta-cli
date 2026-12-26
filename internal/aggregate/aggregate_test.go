@@ -496,6 +496,44 @@ func TestOraclePurgeSources(t *testing.T) {
 	}
 }
 
+func TestLargoCatchyLickPurge(t *testing.T) {
+	a := New()
+	a.Epilogue(events.Epilogue{Players: []events.PlayerInfo{
+		{Slot: 0, Hero: "npc_dota_hero_largo", Team: "dire"},
+		{Slot: 1, Hero: "npc_dota_hero_lion", Team: "dire"},
+		{Slot: 2, Hero: "npc_dota_hero_rubick", Team: "radiant"},
+	}})
+	for slot, team := range []string{"dire", "dire", "radiant"} {
+		a.Slot(events.Slot{Slot: slot, Team: team, Hero: a.roster[slot].Hero})
+	}
+	cast := func(at int, target string) {
+		a.Combat(events.Combat{
+			Time:         float64(at),
+			Type:         events.CombatAbility,
+			AttackerName: "npc_dota_hero_largo",
+			TargetName:   target,
+			Inflictor:    "largo_catchy_lick",
+			AttackerHero: true,
+			TargetHero:   true,
+		})
+	}
+	cast(10, "npc_dota_hero_lion")
+	cast(20, "npc_dota_hero_rubick")
+	cast(30, "npc_dota_hero_largo")
+	cast(40, "npc_dota_hero_lion")
+
+	largo := a.Result().Players[0]
+	purges := 0
+	for _, source := range largo.BuffSources {
+		if source.Category == "purge" && source.Inflictor == "largo_catchy_lick" {
+			purges += source.Count
+		}
+	}
+	if purges != 2 {
+		t.Errorf("Catchy Lick ally purges = %d, want 2: %+v", purges, largo.BuffSources)
+	}
+}
+
 func TestManaRestoreAlliesOnly(t *testing.T) {
 	a := New()
 	a.Epilogue(events.Epilogue{Players: []events.PlayerInfo{
@@ -626,5 +664,34 @@ func TestReactiveTazerDisarmAttributedToTechies(t *testing.T) {
 	}
 	if ember.DisarmDuration != 0 {
 		t.Errorf("ember disarm_duration = %v, want 0", ember.DisarmDuration)
+	}
+}
+
+func TestBexMadnessCountsAsSilence(t *testing.T) {
+	a := New()
+	a.Epilogue(events.Epilogue{Players: []events.PlayerInfo{
+		{Slot: 0, Hero: "npc_dota_hero_bex", Team: "dire"},
+		{Slot: 1, Hero: "npc_dota_hero_lion", Team: "radiant"},
+	}})
+	for slot, team := range []string{"dire", "radiant"} {
+		a.Slot(events.Slot{Slot: slot, Team: team, Hero: a.roster[slot].Hero})
+	}
+	mod := func(at float64, add bool, inflictor string) {
+		typ := events.CombatModifierRemove
+		if add {
+			typ = events.CombatModifierAdd
+		}
+		a.Combat(events.Combat{Time: at, Type: typ, AttackerName: "npc_dota_hero_bex", TargetName: "npc_dota_hero_lion", Inflictor: inflictor, AttackerHero: true, TargetHero: true})
+	}
+	// The stacking tracker is not a silence and must not contribute.
+	mod(90, true, "modifier_bex_madness_tracker")
+	mod(96, false, "modifier_bex_madness_tracker")
+	// The Madness debuff silences and mutes for 2.5 seconds.
+	mod(100, true, "modifier_bex_madness_debuff")
+	mod(102.4, false, "modifier_bex_madness_debuff")
+
+	bex := a.Result().Players[0]
+	if bex.SilenceDuration != 2 {
+		t.Errorf("bex silence_duration = %v, want 2", bex.SilenceDuration)
 	}
 }

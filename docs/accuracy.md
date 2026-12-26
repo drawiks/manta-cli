@@ -33,6 +33,18 @@ A sweep of 18 available replays (180 player rows) matched `m_iGoldLostToDeath` e
 - `mana_restore` was removed from buff categories. `mana_restored` counts mana restored to allied heroes only; self-casts are excluded.
 - `mana_restored` uses `DOTA_COMBATLOG_MANA_RESTORED` (type 24) when present and adds the actual Bottle healing-over-time applied to an ally. Current HLTV replays do not emit type 24, so those events are absent; Bottle is measured from `modifier_bottle_regeneration` and the target's mana.
 
+## Dota 7.42 / Bex & Bogg
+
+- Bex & Bogg (`npc_dota_hero_bex`, id 150) is in the hero catalog.
+- `modifier_bex_madness_debuff` is counted as silence by exact name; the game sets `silence_modifier` on all 27 hero applications in `9132513143`. The stacking-only `modifier_bex_madness_tracker` is not a silence.
+- `modifier_bex_eldritch_grasp_latch` is counted as leash. `modifier_bex_cosmic_horrors_rooted` is a root through the existing substring rule and carries `root_modifier` on all 38 hero applications.
+- Largo's Catchy Lick is a basic dispel with no gate. Its trace modifier lands on the caster, so ally casts are counted as purges from ability events. `modifier_largo_song_speed_burst` is haste.
+- Catalog keys use the names the 7.42a modifier registry actually contains: `item_forcestaff_active`, `item_hurricane_pike_active(_alternate)`, `magnataur_empower`, `wisp_overcharge`, `ringmaster_strongman_tonic_buff`, `tusk_snowball_movement_friendly`, `obsidian_destroyer_astral_imprisonment_prison`, `omninight_guardian_angel*`, `item_caduceus_haste`. The previous spellings matched nothing.
+- `modifier_pangolier_fortune_favors_the_bold` is excluded from root; the `fortune` substring is for Oracle Fortune's End.
+- `modifier_huskar_inner_fire_disarm` is a disarm, not a silence.
+- Not classified on purpose: `modifier_item_nullifier_mute` (zero `silence_modifier` on 16 hero applications) and `modifier_hoodwink_bushwhack_trap` (no root flag; counted as `stun_duration`). Hex stays in the stun bucket rather than being counted as silence as well.
+- Verified on 7.42a and Bex replays: `manta` v1.5.2 parses them with no encoder errors, all adapter fields are present, and the Chen (`special_bonus_unique_chen_12`), Keeper of the Light (`special_bonus_unique_keeper_of_the_light_14`) and Ringmaster (`special_bonus_unique_ringmaster_the_box_strong_dispel_and_flying`) talent keys plus the Grimstroke shard gate exist verbatim. The Chen talent is level 25 and was not selected in the sampled pro matches, so only its name is verified.
+
 Known differences in the five-replay corpus:
 
 - `9048749977`: Hoodwink has `wind_waker` save duration 9 where the reference has 0; `tower_damage` differs for 4 players and `gold_lost` for 7.

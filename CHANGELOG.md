@@ -2,6 +2,65 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and the project uses Semantic Versioning.
 
+## Unreleased
+
+### Added
+
+- Bex & Bogg (`npc_dota_hero_bex`, id 150, Dota 7.42 hotfix 2026-12-09) in the
+  hero catalog. Without the entry `hero_id` silently resolved to 0.
+- Bex modifiers: `modifier_bex_madness_debuff` counts as silence (exact-name
+  match; the stacking tracker does not), `modifier_bex_eldritch_grasp_latch`
+  counts as leash, and `modifier_bex_cosmic_horrors_rooted` as root.
+- Largo: Catchy Lick ally casts count as purges (basic dispel, no gate; the
+  trace modifier lands on the caster, so the count comes from the ability
+  cast), and `modifier_largo_song_speed_burst` counts as haste.
+- `modifier_item_caduceus_haste` (Dota 7.42 item) counts as haste.
+- `modifier_huskar_inner_fire_disarm` counts as disarm. It was matched as a
+  silence before even though Inner Fire only disarms and knocks back.
+
+### Changed
+
+- Catalog keys now use the names the game actually emits, verified against the
+  modifier registry of 7.42a replays: `item_forcestaff_active`,
+  `item_hurricane_pike_active` (and `_alternate`), `magnataur_empower`,
+  `wisp_overcharge`, `ringmaster_strongman_tonic_buff`,
+  `tusk_snowball_movement_friendly`,
+  `obsidian_destroyer_astral_imprisonment_prison` and
+  `omninight_guardian_angel*` (the game spells it without the `k`). The old
+  spellings matched nothing, so these buffs were silently missing.
+- `modifier_pangolier_fortune_favors_the_bold` is no longer counted as a root;
+  the `fortune` substring meant for Oracle Fortune's End also caught this
+  self-buff.
+- Go directive `1.25` -> `1.26` (the 1.25 branch is EOL since 2026-08) and the
+  CI matrix to `1.26.x` + stable.
+- `klauspost/compress` v1.20.3 -> v1.20.5 (GitHub PR #10), `spf13/pflag`
+  v1.0.10 -> v1.1.0 (GitHub PR #8), `google.golang.org/protobuf`
+  v1.36.11 -> v1.36.12. `golangci-lint` pin -> v2.16.0, goreleaser pin -> v2.20.6.
+- Sentry ward gold uses `catalog.SentryWardCost` instead of a literal `50`
+  duplicated in the aggregator.
+
+### Notes
+
+- `dotabuff/manta` stays at v1.5.2: it is the latest upstream tag
+  (2026-10-23, includes the fixed8 serializer fix) and no upstream release
+  covers 7.42/7.42a or Bex replays yet.
+- Verified on 7.42a replays (`9132513143`, `9134741911`, `9140471389`,
+  `9115861673`, `9138220624`, `9140532580`, `9102537211`, `9114506950`,
+  `9135950304`): parsing succeeds with no encoder errors, every entity field
+  the adapter reads is present and non-zero where the game has data, and the
+  Chen/Keeper of the Light/Ringmaster talent keys plus the Grimstroke shard
+  gate still exist verbatim. Bex's Madness silence now reports 52 s instead of
+  0 for the recorded match.
+- Deliberately not classified, because the game's combat-log flags say
+  otherwise: `modifier_item_nullifier_mute` (16 hero applications, zero
+  `silence_modifier`) and `modifier_hoodwink_bushwhack_trap` (no root flag; the
+  engine encodes it as `stun_duration`, which the stun bucket already counts).
+- Hex (`modifier_shadow_shaman_voodoo` and friends) is still counted as a stun
+  through `stun_duration` and is not added to silence, to avoid counting the
+  same seconds twice.
+- `duration_sec` still comes from `CDemoFileInfo.playback_time`, so it includes
+  draft and pause time and can exceed the game clock by minutes on pro matches.
+
 ## 0.7.1 - 2026-11-08
 
 ### Fixed

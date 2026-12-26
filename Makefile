@@ -64,7 +64,7 @@ check: fmt-check lint test-short comments
 .PHONY: tools
 tools:
 	$(GO) install mvdan.cc/gofumpt@v0.12.0
-	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 	$(GO) install github.com/evilmartians/lefthook@v1.13.6
 
 .PHONY: hooks

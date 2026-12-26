@@ -82,6 +82,9 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 
 	if o.dumpFields {
+		if o.output != "" && !o.quiet {
+			_, _ = fmt.Fprintln(stderr, "note: --dump-fields writes to stderr and does not emit JSON; --output is ignored")
+		}
 		if o.stdin {
 			return replay.DumpStdin(stdin, stderr)
 		}

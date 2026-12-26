@@ -497,6 +497,12 @@ func (a *Aggregator) onAbility(ev events.Combat) {
 		target != "" && ev.AttackerName != target && a.heroIsAlly(ev.AttackerName, target) &&
 		a.gateOK(catalog.GateTalent, talent, ev.AttackerName, int(ev.Time)) {
 		a.purgeCounts[srcKey{hk, catalog.CanonicalName(inf)}]++
+		return
+	}
+	if catalog.AllyPurgeAbilities[inf] &&
+		ev.TargetHero && !ev.TargetIllusion &&
+		target != "" && ev.AttackerName != target && a.heroIsAlly(ev.AttackerName, target) {
+		a.purgeCounts[srcKey{hk, catalog.CanonicalName(inf)}]++
 	}
 }
 
@@ -603,7 +609,7 @@ func (a *Aggregator) Result() *stats.Match {
 			mp.WatchersCaptured = iv.WatchersCaptured
 			mp.LotusesGathered = iv.LotusesGathered
 			mp.FirstBlood = a.firstBloodSlot == p.Slot
-			mp.GoldSpentWards = iv.SentryWards * 50
+			mp.GoldSpentWards = iv.SentryWards * catalog.SentryWardCost
 			if a.lastIntervalTime > 0 {
 				minutes := float64(a.lastIntervalTime) / 60.0
 				mp.GPM = int(math.Round(float64(iv.Gold) / minutes))

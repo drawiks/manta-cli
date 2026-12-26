@@ -37,7 +37,8 @@ manta-cli --version
 - `--quiet` suppresses the verbose table and other non-error diagnostics.
 - `--compact` emits compact JSON.
 - `--dump-fields` dumps the `CDOTA_PlayerResource`, the team-data entities and
-  a hero entity to stderr for re-spiking field names after a Dota patch.
+  a hero entity to stderr for re-spiking field names after a Dota patch. It is
+  a diagnostic mode: it does not emit the match JSON, so `--output` is ignored.
 - `--version` prints the binary, commit, build date, Go and manta versions.
 
 Exit codes: `0` success, `1` parse or I/O error, `2` usage error, `130`
