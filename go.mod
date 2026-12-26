@@ -4,7 +4,7 @@ go 1.26
 
 require (
 	github.com/dotabuff/manta v1.5.2
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/spf13/pflag v1.1.0
 )
 
